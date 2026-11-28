@@ -1,0 +1,25 @@
+{
+ "name": "U_Genie · 유지니 타로점",
+ "short_name": "U_Genie",
+ "description": "램프의 지니가 카드를 건네주는 타로점",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0b0a1f",
+ "theme_color": "#0b0a1f",
+ "lang": "ko",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
