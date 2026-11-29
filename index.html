@@ -81,6 +81,7 @@ body.s1 .steps,body.s1 .head>div{display:none}body.s1 .head{justify-content:flex
 #inst.on{display:block;animation:fadein .5s both}#inst h4{margin:0 0 4px;font-size:15px}#inst p{margin:0;font-size:13px;line-height:1.65;color:#4a3f70}
 #inst .row{display:flex;gap:8px;margin-top:10px;justify-content:flex-end}#inst button{border:0;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;background:transparent;color:#4a3f70}#inst button.go{background:#2a1f4a;color:#f6f0ff;flex:1}
 #inst svg{width:15px;height:15px;vertical-align:-2px}#inst .caret{display:none;position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:#f6f0ff;transform:translateX(-50%) rotate(45deg)}#inst.ios .caret{display:block}
+.panel p{white-space:pre-line}
 </style><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap" rel="stylesheet"><style>#pwaPrompt{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;background:#f6f0ff;color:#2a1f4a;border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px #000a;z-index:9999;transform:translateY(160%);transition:transform .5s cubic-bezier(.2,.8,.2,1);font-family:inherit}
 #pwaPrompt.on{transform:none}#pwaPrompt b{display:block;font-size:15px;margin-bottom:4px}#pwaPrompt p{margin:0;font-size:13px;line-height:1.6;color:#4a3f70}
 #pwaPrompt svg{width:16px;height:16px;vertical-align:-3px}.pp-r{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
@@ -159,8 +160,8 @@ function reveal(){
  $('chips').replaceChildren();
  meaning.split(/[,，]/).slice(0,5).forEach(k=>{let s=document.createElement('span');s.className='chip';s.textContent=k.trim();$('chips').append(s)});
  const q=$('question').value.trim();
- $('reading').textContent=(q?'질문: '+q+'\n\n':'')+TOPICS[topic].n+' 리딩\n'+topicReading(chosen,reversed);
- $('advice').textContent=topicAdvice(chosen,reversed);
+ $('reading').textContent=detailReading(chosen,reversed,q);
+ $('advice').textContent=fullAdvice(chosen,reversed);
  $('result').classList.add('show');$('status').textContent='카드가 공개됐어.';
 }
 $('draw').addEventListener('click',draw);
@@ -231,8 +232,8 @@ function finishT(){$('result').classList.remove('show');toResult($('tresult'));
  o+='\n\n'+(major>=2?'큰 아르카나가 '+major+'장이라 삶의 중요한 전환점이나 큰 주제를 다루는 리딩이야.':major===0?'작은 아르카나로만 구성되어 일상적이고 구체적인 사안에 가까운 리딩이야.':'큰 아르카나 한 장이 핵심 메시지를 쥐고 있어.');
  if(dom)o+=' 같은 계열 카드가 겹쳐서 '+THEME[dom]+'의 주제가 특히 강조돼.';
  add('종합 리딩',o);
- const adv=c.rev?'미래 자리의 카드가 역방향이니, 결과를 기다리기보다 지금 바꿀 수 있는 작은 부분부터 조정해 봐. 「'+c.c.name+'」의 '+c.c.rev.split(/[,，]/)[0].trim()+' 쪽으로 기울지 않도록 주의하면 좋아.':'미래 자리의 「'+c.c.name+'」은 '+c.c.up.split(/[,，]/)[0].trim()+'의 방향을 가리켜. 현재의 「'+b.c.name+'」 상태를 차분히 다지면 그 흐름에 닿기 쉬워.';
- add('현실적인 조언',adv+'\n\n'+AD[topic][c.rev?1:0]+'\n\n카드는 가능성을 보여 주는 거울이야. 최종 판단은 실제 상황과 함께 해 줘.');
+ add('흐름 읽기',flowText(a,b,c));
+ add('현실적인 조언',tripleAdvice(a,b,c));
  const bt=document.createElement('button');bt.className='btn primary';bt.textContent='↻ 다시 섞기';bt.addEventListener('click',()=>{tdraw();$('spread').scrollIntoView({behavior:'smooth',block:'center'})});const sb=document.createElement('button');sb.className='btn speak';sb.textContent='🔊 해석 듣기';sb.addEventListener('click',()=>speak(r,sb));const home=document.createElement('button');home.className='btn secondary';home.textContent='⌂ 처음으로';home.addEventListener('click',resetAll);r.append(sb,bt,home);
  r.classList.add('show');
 }
@@ -369,6 +370,41 @@ $('topics').addEventListener('click',e=>{
  else if(tdrawn&&topen.every(Boolean)&&!$('triple').classList.contains('hidden'))finishT();
 });
 
+
+/* 상세 리딩 엔진 */
+const ESS=['아직 정해지지 않은 길 앞에서 가볍게 첫걸음을 떼는 카드야.','가진 재능과 도구를 현실로 꺼내 쓰는 힘을 상징해.','겉으로 드러나지 않은 직관과 고요한 앎에 귀 기울이라는 카드야.','돌봄과 풍요, 감각이 꽃피는 안정된 성장을 뜻해.','질서와 책임, 단단한 구조로 상황을 이끄는 힘이야.','전통과 가르침, 믿을 만한 조언자의 의미를 담고 있어.','마음이 이끄는 선택과 깊은 교감을 가리켜.','의지와 집중으로 상반된 힘을 몰고 앞으로 나아가는 카드야.','거친 힘이 아니라 부드러운 용기로 감정을 다스리는 카드야.','잠시 물러나 내면의 등불로 길을 찾는 시간을 뜻해.','흐름이 바뀌는 전환점과 운의 순환을 보여 줘.','균형 잡힌 판단과 행동에 따른 결과를 강조하는 카드야.','멈춰서 관점을 뒤집어 보면 새로운 길이 보인다는 뜻이야.','끝맺음과 변화, 낡은 것을 보내고 새로 태어나는 과정이야.','서로 다른 것을 섞어 조화와 균형을 만드는 카드야.','집착과 유혹에 스스로 묶여 있지는 않은지 비추는 카드야.','갑작스러운 무너짐이 오히려 진실을 드러내는 전환의 카드야.','지친 뒤에 찾아오는 희망과 회복의 빛을 뜻해.','불확실함과 막연한 불안, 드러나지 않은 감정을 비추는 카드야.','밝은 성취와 기쁨, 솔직한 활력을 가리켜.','과거를 돌아보고 다시 일어서는 부름의 카드야.','한 주기의 완성과 목표 달성, 다음 단계로의 열림을 뜻해.'];
+const NUM=['시작의 씨앗','선택과 균형','확장과 협력','안정과 정체','갈등과 변화','조화와 회복','점검과 도전','움직임과 숙련','완성 직전의 고비','마무리와 절정','배움과 새로운 소식','행동과 추진','성숙한 돌봄','통솔과 책임'];
+const IT={
+day:{u:['하루의 분위기를 「{a}」의 기운이 이끌고 있어. 「{b}」과 「{c}」가 필요한 순간에 힌트가 되어 줄 거야.','「{a}」이 일상의 작은 장면마다 모습을 드러내는 시기야. 가볍게 받아들이면 「{b}」의 도움이 따라와.','지금의 흐름은 「{a}」을 쓰기 좋은 컨디션이야. 서두르지 않고 「{c}」을 곁들이면 균형이 잡혀.'],r:['「{a}」 쪽에서 걸리는 부분이 있을 수 있어. 나쁜 신호라기보다 속도를 늦추고 점검하라는 힌트야.','흐름이 「{a}」 때문에 매끄럽지 않을 수 있어. 「{b}」의 신호를 놓치지 않는 게 좋아.','「{a}」의 에너지가 안으로 눌려 있어. 무리해서 밀어붙이기보다 「{c}」을 돌보는 쪽이 맞아.']},
+love:{u:['관계에서는 「{a}」의 흐름이 두드러져. 상대와 나 사이에서 「{b}」이 어떻게 드러나는지 살펴봐.','마음의 온도가 「{a}」 쪽으로 기울어 있어. 「{c}」을 솔직하게 표현하면 거리가 한 뼘 가까워져.','관계의 열쇠는 「{a}」과 「{b}」이야. 서로의 기대를 말로 확인하면 흐름이 더 선명해져.'],r:['관계에서 「{a}」의 면이 엉켜 있어. 서로의 기대와 감정이 어긋난 지점을 차분히 살펴보라는 뜻이야.','「{a}」 때문에 마음이 닫히거나 오해가 쌓였을 수 있어. 「{b}」을 먼저 정리하면 풀리기 쉬워.','관계의 속도가 어긋나 있어. 상대를 바꾸려 하기보다 내 안의 「{c}」을 돌아보는 게 우선이야.']},
+work:{u:['일과 학업에서 「{a}」의 에너지가 힘을 보태. 지금 하는 일에서 「{b}」을 살릴 지점을 찾아봐.','성과의 열쇠는 「{a}」과 「{c}」야. 방향이 맞다면 꾸준히 밀고 나가도 좋아.','주변의 평가나 기회가 「{a}」의 형태로 다가올 수 있어. 「{b}」을 준비해 두면 놓치지 않아.'],r:['일과 학업에서 「{a}」이 걸림돌이 될 수 있어. 방식이나 우선순위를 다시 점검해 볼 때야.','「{a}」 때문에 집중이나 흐름이 끊길 수 있어. 「{b}」을 먼저 바로잡으면 속도가 붙어.','무리하게 밀어붙이면 「{a}」이 더 커져. 「{c}」을 정리하고 도움을 구하는 것도 방법이야.']},
+money:{u:['금전 면에서 「{a}」의 흐름이 보여. 수입과 지출, 계획을 「{b}」에 비춰 살펴봐.','재정의 열쇠는 「{a}」과 「{c}」야. 계획한 범위 안에서 차분히 움직이면 안정돼.','「{a}」이 돈의 흐름에 힘을 보태. 숫자와 근거로 확인하면서 「{b}」을 키워 가 봐.'],r:['금전 면에서 「{a}」을 조심하라는 신호야. 큰 결정은 서두르지 말고 숫자로 확인해 봐.','「{a}」 때문에 지출이나 계획이 흔들릴 수 있어. 「{b}」을 먼저 점검해 줘.','충동이나 불안이 「{a}」로 나타날 수 있어. 「{c}」을 지키는 쪽으로 선택해 줘.']}};
+const ACT={
+day:{u:['「{a}」을 살릴 작은 행동 하나를 정해서 오늘 안에 해 봐.','「{b}」이 필요한 자리를 찾아 의식적으로 시간을 써 봐.','「{c}」을 믿고 가볍게 하루를 시작해 봐.','오늘 내가 「{a}」을 쓸 수 있는 순간은 언제일까?'],r:['「{a}」이 막히는 지점을 한 가지만 적어 보고, 오늘은 거기까지만 해 봐.','일정을 느슨하게 잡고 「{b}」을 회복할 시간을 먼저 확보해 봐.','서두르지 않아도 괜찮다고 스스로에게 말해 줘.','지금 내게 가장 필요한 쉼이나 정리는 무엇일까?']},
+love:{u:['상대에게 「{a}」을 담은 짧은 연락이나 말 한마디를 건네 봐.','「{b}」을 나눌 수 있는 시간을 하루 정해 봐.','「{c}」을 솔직하게 보여 줘도 괜찮다고 믿어 봐.','내가 관계에서 가장 바라는 「{a}」은 구체적으로 무엇일까?'],r:['오늘은 상대를 설득하지 말고, 내 감정을 「{a}」 기준으로 한 줄로 적어 봐.','오해가 쌓인 부분을 하나 골라 차분히 대화를 시도해 봐.','상대를 바꾸려는 마음을 내려놓고 내 몫만 돌봐 봐.','내가 「{a}」 때문에 놓치고 있는 감정은 무엇일까?']},
+work:{u:['지금 가장 중요한 한 가지에 「{a}」을 실어서 오늘 한 단계 진행해 봐.','「{b}」을 보여 줄 수 있는 결과물이나 일정을 정해 봐.','「{c}」을 믿고 꾸준히 밀고 나가 봐.','내가 이 일에서 「{a}」을 가장 잘 쓸 수 있는 부분은 어디일까?'],r:['막힌 부분을 작게 쪼개서 오늘은 가장 쉬운 조각 하나만 끝내 봐.','「{b}」과 관련해 도움이나 조언을 구할 사람을 한 명 정해 봐.','잠시 멈추는 것도 진행의 일부라고 생각해 봐.','내 방식 중 「{a}」을 키우고 있는 습관은 무엇일까?']},
+money:{u:['오늘 수입과 지출을 한 번 정리해서 「{a}」을 숫자로 확인해 봐.','「{b}」과 관련한 계획이나 예산을 한 줄이라도 세워 봐.','「{c}」을 지키는 선택이 결국 안정으로 이어진다고 믿어 봐.','내가 돈에서 진짜 지키고 싶은 것은 무엇일까?'],r:['오늘은 큰 결제나 결정을 미루고, 「{a}」이 드러난 지출이 있는지 살펴봐.','「{b}」을 점검하는 시간을 따로 잡고 불필요한 항목부터 줄여 봐.','불안할수록 숫자와 근거로 확인하는 습관을 지켜 봐.','지금의 충동이나 걱정은 어디서 시작됐을까?']}};
+const LB=['오늘 할 일','이번 주 실천','마음가짐','스스로에게 던질 질문'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function josa(s){const M={'은':0,'는':0,'이':1,'가':1,'을':2,'를':2,'과':3,'와':3},P=[['은','는'],['이','가'],['을','를'],['과','와']];
+ return s.replace(/」(은|는|이|가|을|를|과|와)(?=[\s,.·)]|$)/g,(m,p,off,str)=>{const c=str.charCodeAt(off-1)-0xAC00,f=c>=0&&c<11172&&c%28!==0;return '」'+P[M[p]][f?0:1]})}
+function fill(t,k){return t.replace(/\{a\}/g,k[0]).replace(/\{b\}/g,k[1]||k[0]).replace(/\{c\}/g,k[2]||k[1]||k[0])}
+function kws(c,rev){return(rev?c.rev:c.up).split(/[,，]/).map(x=>x.trim())}
+function cnum(c){const m=c.file.match(/(\d+)\.webp$/);return m?+m[1]:0}
+function essence(c,rev){const i=deck.indexOf(c);if(i<22)return ESS[i]+(rev?' 역방향에서는 이 메시지가 막히거나 지나치게 안쪽으로 향해 있어.':'');
+ return THEME[suitOf(c)]+'의 영역에서 「'+NUM[cnum(c)-1]+'」 단계를 가리키는 카드야.'+(rev?' 역방향이라 그 단계가 막히거나 안으로 눌려 있어.':'')}
+function other(c,rev){const O=kws(c,!rev).slice(0,3).join(', ');return rev?'회복의 방향\n이 카드를 풀어 가려면 「'+O+'」 쪽의 에너지를 천천히 되찾는 게 열쇠야.':'주의할 점\n이 에너지가 지나치면 「'+O+'」 쪽으로 기울 수 있으니 균형을 살펴봐.'}
+function tail(){return(topic==='money'?'투자나 법률 판단은 카드가 아닌 전문가와 상의해 줘.\n\n':'')+'카드는 가능성을 보여 주는 거울이야. 최종 판단은 실제 상황과 함께 해 줘.'}
+function detailReading(c,rev,q){const K=kws(c,rev),p=[];if(q)p.push('질문: '+q);
+ p.push('핵심 메시지\n'+essence(c,rev));p.push(TOPICS[topic].n+' 해석\n'+fill(pick(IT[topic][rev?'r':'u']),K)+' '+suitNote(c));p.push(other(c,rev));return josa(p.join('\n\n'))}
+function fullAdvice(c,rev){const K=kws(c,rev);return josa(ACT[topic][rev?'r':'u'].map((t,i)=>LB[i]+'\n'+fill(t,K)).join('\n\n')+'\n\n'+tail())}
+function triplePos(t,i){const K=kws(t.c,t.rev),pre=['지나온 흐름에서는 ','지금 '+TOPICS[topic].lens+'의 중심에는 ','앞으로 '+TOPICS[topic].lens+'에서는 '][i];
+ return josa(pre+K.slice(0,3).join(', ')+'의 에너지가 '+(t.rev?'막히거나 안으로 눌린 형태로 ':'')+'작용하고 있어.\n'+essence(t.c,t.rev)+'\n'+fill(pick(IT[topic][t.rev?'r':'u']),K)+' '+suitNote(t.c)+'\n'+other(t.c,t.rev))}
+function trend(x,y){return x.rev===y.rev?(x.rev?'막힌 채로 이어지는':'순조롭게 이어지는'):(x.rev?'막혀 있던 것이 풀리는':'순조롭던 흐름에 속도 조절이 필요해지는')}
+function flowText(a,b,c){const f=t=>kws(t.c,t.rev)[0];
+ return josa('과거에서 현재로는 '+trend(a,b)+' 흐름이고, 현재에서 미래로는 '+trend(b,c)+' 흐름이야.\n\n과거 「'+a.c.name+'」의 「'+f(a)+'」 경험이 지금의 바탕이 되고 있어. 현재 「'+b.c.name+'」에서는 「'+f(b)+'」이 중심이야. 미래 「'+c.c.name+'」은 「'+f(c)+'」의 방향을 가리키는데, 이는 정해진 결과가 아니라 지금의 선택에 따라 달라질 수 있는 가능성이야.')}
+function tripleAdvice(a,b,c){const Kb=kws(b.c,b.rev),Kc=kws(c.c,c.rev),Ab=ACT[topic][b.rev?'r':'u'],Ac=ACT[topic][c.rev?'r':'u'];
+ return josa('지금 자리(「'+b.c.name+'」)에서 할 일\n'+fill(Ab[0],Kb)+'\n\n미래로 가는 이번 주 실천\n'+fill(Ac[1],Kc)+'\n\n마음가짐\n'+fill(Ac[2],Kc)+'\n\n스스로에게 던질 질문\n'+fill(Ac[3],Kc)+'\n\n'+tail())}
 /* 화면 단계 */
 function setStep(n){document.querySelectorAll('#steps b').forEach((b,i)=>{b.classList.toggle('on',i+1===n);b.classList.toggle('done',i+1<n)});document.body.dataset.step=n}
 function toResult(el){if(document.body.dataset.step!=='4'){setStep(4);setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),900)}}
